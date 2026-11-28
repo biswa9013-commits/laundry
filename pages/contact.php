@@ -1,25 +1,34 @@
 
-<?php include '../includes/header.php'; 
- $success = "";
+<?php
+include '../includes/db.php';
+
+$success = "";
 $error = "";
 
-if (isset($_POST['send_message'])) {
-    $name = mysqli_real_escape_string($conn, $_POST['name']);
-    $email = mysqli_real_escape_string($conn, $_POST['email']);
-    $subject = mysqli_real_escape_string($conn, $_POST['subject']);
-    $message = mysqli_real_escape_string($conn, $_POST['message']);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_message'])) {
+    $name = $_POST['name'];
+    $email = $_POST['email'];
+    $subject = $_POST['subject'];
+    $message = $_POST['message'];
 
-    $sql = "INSERT INTO contacts (name, email, subject, message)
-            VALUES ('$name', '$email', '$subject', '$message')";
+    try {
+        $stmt = mysqli_prepare(
+            $conn,
+            "INSERT INTO contacts (name, email, subject, message) VALUES (?, ?, ?, ?)"
+        );
+        mysqli_stmt_bind_param($stmt, "ssss", $name, $email, $subject, $message);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
 
-    if (mysqli_query($conn, $sql)) {
         $success = "Your message has been sent. Thank you for contacting us!";
-    } else {
+    } catch (mysqli_sql_exception $exception) {
+        error_log("Contact form submission failed: " . $exception->getMessage());
         $error = "Message could not be sent. Please try again.";
     }
 }
 
-?> 
+include '../includes/header.php';
+?>
 
 <style>
     * {
